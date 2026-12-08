@@ -321,23 +321,28 @@ class OrderPage:
             _log("[MODAL] collapse-content-box did not appear within timeout, proceeding anyway")
 
     def _verify_modal_order_code(self, expected_code: str) -> bool:
-        """Verify the open modal is for expected_code: some dialog's text must contain the code.
+        """Verify the open modal is for expected_code by the order code in its header.
 
-        Matched by text, not by the header's CSS classes: TPOS changed them (2026-12) and the old
-        `span.text-primary-1.font-semibold.text-title-1` selector then failed every order.
+        The header span's colour class changed on 2026-12-08 (`text-primary-1` ->
+        `tds-color-text-brand-primary`), which failed every order; so match on the classes that stayed.
+        If no header is found at all (markup changed again), fall back to the code anywhere in the dialog.
         """
         code_re = re.compile(rf"(?<!\d){re.escape(expected_code)}(?!\d)")
         dialogs = self.page.locator("[role='dialog']")
+        headers = dialogs.locator("span.font-semibold.text-title-1")
         deadline = time.time() + self._cfg.modal_timeout / 1000.0
         try:
             while True:
-                if dialogs.filter(has_text=code_re).count() > 0:
+                codes = [t.strip() for t in headers.all_inner_texts()]
+                if expected_code in codes:
+                    return True
+                if not codes and dialogs.filter(has_text=code_re).count() > 0:
                     return True
                 if time.time() >= deadline:
                     break
                 self.page.wait_for_timeout(200)
-            seen = " | ".join(t.strip()[:80] for t in dialogs.all_inner_texts()) or "(no dialog)"
-            _log(f"  [!] Modal mismatch: expected={expected_code} dialog text: {seen}")
+            seen = codes or [t.strip()[:80] for t in dialogs.all_inner_texts()] or ["(no dialog)"]
+            _log(f"  [!] Modal mismatch: expected={expected_code} got={' | '.join(seen)}")
             return False
         except Exception as exc:
             _log(f"  [!] Modal verify error: {exc}")

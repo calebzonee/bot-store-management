@@ -6,14 +6,14 @@ from types import SimpleNamespace
 from app.order_page import OrderPage
 
 
-class _Dialogs:
-    """Fake of page.locator("[role='dialog']"): a list of dialog texts."""
+class _Texts:
+    """Fake locator over a list of element texts."""
 
     def __init__(self, texts: list[str]):
         self._texts = texts
 
     def filter(self, has_text):
-        return _Dialogs([t for t in self._texts if has_text.search(t)])
+        return _Texts([t for t in self._texts if has_text.search(t)])
 
     def count(self) -> int:
         return len(self._texts)
@@ -22,9 +22,19 @@ class _Dialogs:
         return self._texts
 
 
+class _Dialogs(_Texts):
+    def __init__(self, texts: list[str], headers: list[str]):
+        super().__init__(texts)
+        self._headers = headers
+
+    def locator(self, selector: str) -> _Texts:
+        assert selector == "span.font-semibold.text-title-1"
+        return _Texts(self._headers)
+
+
 class _Page:
-    def __init__(self, texts: list[str]):
-        self._dialogs = _Dialogs(texts)
+    def __init__(self, dialogs: _Dialogs):
+        self._dialogs = dialogs
 
     def locator(self, selector: str) -> _Dialogs:
         assert selector == "[role='dialog']"
@@ -34,25 +44,29 @@ class _Page:
         pass
 
 
-def _order_page(texts: list[str]) -> OrderPage:
+def _verify(expected: str, *, texts: list[str], headers: list[str]) -> bool:
     page = OrderPage.__new__(OrderPage)
-    page.page = _Page(texts)
+    page.page = _Page(_Dialogs(texts, headers))
     page._cfg = SimpleNamespace(modal_timeout=0)
-    return page
+    return page._verify_modal_order_code(expected)
 
 
 class VerifyModalOrderCodeTests(unittest.TestCase):
-    def test_modal_with_expected_code_passes(self):
-        self.assertTrue(_order_page(["Sửa đơn hàng 261203089 Trần Nguyệt"])._verify_modal_order_code("261203089"))
+    def test_header_with_expected_code_passes(self):
+        self.assertTrue(_verify("261203089", texts=["Sửa đơn hàng 261203089"], headers=["261203089"]))
 
-    def test_modal_of_another_order_fails(self):
-        self.assertFalse(_order_page(["Sửa đơn hàng 261203090"])._verify_modal_order_code("261203089"))
+    def test_header_of_another_order_fails_even_if_code_is_in_history(self):
+        # the modal's "Lịch sử hóa đơn" tab may list other orders of the same customer
+        self.assertFalse(_verify("261203089", texts=["Sửa đơn hàng 261203090 ... 261203089"], headers=["261203090"]))
 
-    def test_code_inside_a_longer_number_does_not_match(self):
-        self.assertFalse(_order_page(["Sửa đơn hàng 2612030891"])._verify_modal_order_code("261203089"))
+    def test_no_header_falls_back_to_dialog_text(self):
+        self.assertTrue(_verify("261203089", texts=["Sửa đơn hàng 261203089"], headers=[]))
+
+    def test_fallback_needs_whole_number(self):
+        self.assertFalse(_verify("261203089", texts=["Sửa đơn hàng 2612030891"], headers=[]))
 
     def test_no_dialog_fails(self):
-        self.assertFalse(_order_page([])._verify_modal_order_code("261203089"))
+        self.assertFalse(_verify("261203089", texts=[], headers=[]))
 
 
 if __name__ == "__main__":
