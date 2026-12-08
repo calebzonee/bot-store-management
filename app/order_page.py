@@ -321,18 +321,23 @@ class OrderPage:
             _log("[MODAL] collapse-content-box did not appear within timeout, proceeding anyway")
 
     def _verify_modal_order_code(self, expected_code: str) -> bool:
-        """Verify the modal is showing the correct order by checking the header span."""
+        """Verify the open modal is for expected_code: some dialog's text must contain the code.
+
+        Matched by text, not by the header's CSS classes: TPOS changed them (2026-12) and the old
+        `span.text-primary-1.font-semibold.text-title-1` selector then failed every order.
+        """
+        code_re = re.compile(rf"(?<!\d){re.escape(expected_code)}(?!\d)")
+        dialogs = self.page.locator("[role='dialog']")
+        deadline = time.time() + self._cfg.modal_timeout / 1000.0
         try:
-            header = self.page.locator(
-                "span.text-primary-1.font-semibold.text-title-1"
-            ).first
-            if header.count() == 0:
-                _log(f"  [!] Modal header not found, cannot verify order code")
-                return False
-            modal_code = header.inner_text().strip()
-            if modal_code == expected_code:
-                return True
-            _log(f"  [!] Modal mismatch: expected={expected_code} got={modal_code}")
+            while True:
+                if dialogs.filter(has_text=code_re).count() > 0:
+                    return True
+                if time.time() >= deadline:
+                    break
+                self.page.wait_for_timeout(200)
+            seen = " | ".join(t.strip()[:80] for t in dialogs.all_inner_texts()) or "(no dialog)"
+            _log(f"  [!] Modal mismatch: expected={expected_code} dialog text: {seen}")
             return False
         except Exception as exc:
             _log(f"  [!] Modal verify error: {exc}")
