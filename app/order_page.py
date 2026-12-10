@@ -18,7 +18,7 @@ import re
 
 from .constants import (
     ERR, TAG_ONLY_TAGS, OOS_TAGS, STATUS_TO_TAG,
-    TAG_0, TAG_1, TAG_1_1, TAG_1_2, TAG_1_3, TAG_1_4,
+    TAG_0, TAG_1, TAG_1_1, TAG_1_2, TAG_1_4,
     TAG_2, TAG_2_1, TAG_2_2, TAG_2_3, TAG_2_4,
     HAVE_ADDR_LOW_SP, HAVE_ADDR_HIGH_SP, HAVE_ADDR_NO_SP,
     HAVE_ADDR_NO_PROD, HAVE_ADDR_OOS,
@@ -723,9 +723,9 @@ class OrderPage:
                 self.page.wait_for_selector(
                     "span:has-text('/30')", state="visible", timeout=self._cfg.spinner_hide_ms
                 )
-                _log(f"  IMG READY: images attached, indicator visible")
+                _log("  IMG READY: images attached, indicator visible")
             except Exception:
-                _log(f"  [!] IMG indicator '/30' not found, proceeding anyway")
+                _log("  [!] IMG indicator '/30' not found, proceeding anyway")
         errors_before = self._count_send_errors()
         self._click_send_button_reliable(order_code)
         send_delay = self._cfg.send_post_base_ms + self._cfg.send_post_per_image_ms * img_count
@@ -745,7 +745,7 @@ class OrderPage:
             if self._click_latest_send_retry_button(order_code):
                 self._wait_for_send_settle(send_delay)
                 if self._has_pending_content_in_panel():
-                    _log(f"  Retry returned content to composer — sending again")
+                    _log("  Retry returned content to composer — sending again")
                     self._click_send_button_reliable(order_code)
                     self._wait_for_send_settle(send_delay)
                 if not self._check_message_send_error(errors_before):
@@ -2123,9 +2123,9 @@ class OrderPage:
                         if not self._apply_processed_tag_to_order(order_code, TAG_0):
                             row_data_t0["Tag"] = ERR
                             error_count += 1
-                            _log(f"  [!] TAG 0 FAILED")
+                            _log("  [!] TAG 0 FAILED")
                         else:
-                            _log(f"  TAG -> 0")
+                            _log("  TAG -> 0")
                     tag_counts[TAG_0] = tag_counts.get(TAG_0, 0) + 1
                     csv_writer.write_row(row_data_t0)
                     _log(f"  CSV +1: total={csv_writer.count}")
@@ -2180,9 +2180,9 @@ class OrderPage:
                         if not self._apply_processed_tag_to_order(order_code, TAG_0):
                             row_data_t0["Tag"] = ERR
                             error_count += 1
-                            _log(f"  [!] TAG 0 FAILED")
+                            _log("  [!] TAG 0 FAILED")
                         else:
-                            _log(f"  TAG -> 0")
+                            _log("  TAG -> 0")
                     tag_counts[TAG_0] = tag_counts.get(TAG_0, 0) + 1
                     csv_writer.write_row(row_data_t0)
                     _log(f"  CSV +1: total={csv_writer.count}")
@@ -2238,9 +2238,9 @@ class OrderPage:
                             if not self._apply_processed_tag_to_order(order_code, TAG_0):
                                 row_data["Tag"] = ERR
                                 error_count += 1
-                                _log(f"  [!] TAG 0 FAILED")
+                                _log("  [!] TAG 0 FAILED")
                             else:
-                                _log(f"  TAG -> 0")
+                                _log("  TAG -> 0")
                         tag_counts[TAG_0] = tag_counts.get(TAG_0, 0) + 1
                         order_elapsed = time.time() - order_start
                         _log(f"  DONE ORDER = {order_code} | STT = {processed} | TAG = 0 | NAME = {customer_name} | TIME = {order_elapsed:.1f}s")
@@ -2272,9 +2272,9 @@ class OrderPage:
                             if not self._apply_processed_tag_to_order(order_code, TAG_0):
                                 row_data["Tag"] = ERR
                                 error_count += 1
-                                _log(f"  [!] TAG 0 FAILED")
+                                _log("  [!] TAG 0 FAILED")
                             else:
-                                _log(f"  TAG -> 0")
+                                _log("  TAG -> 0")
                         tag_counts[TAG_0] = tag_counts.get(TAG_0, 0) + 1
                         order_elapsed = time.time() - order_start
                         _log(f"  DONE ORDER = {order_code} | STT = {processed} | TAG = 0 | NAME = {customer_name} | TIME = {order_elapsed:.1f}s")
@@ -2352,7 +2352,7 @@ class OrderPage:
                         elif self._cfg.enable_send_bill_image:
                             # Skip create but allow send (test mode: assume bill already exists)
                             bill_created = True
-                            _log(f"  BILL: create skipped, send enabled — assuming bill exists")
+                            _log("  BILL: create skipped, send enabled — assuming bill exists")
 
                     self._close_edit_modal_safely()
                     self._dismiss_notifications()
@@ -2417,7 +2417,7 @@ class OrderPage:
                                     ask_msg = self._build_ask_address_message(partner_name)
                                     self._send_in_panel(ask_msg, None, order_code)
                                 elif resolved_tag in (TAG_2_2, TAG_2_4):
-                                    _log(f"  SKIP ask address: all products OOS, no point asking address")
+                                    _log("  SKIP ask address: all products OOS, no point asking address")
 
                             # ask deposit (TAG 1.1, 2.1, and 1.4/2.4 with 4+ in-stock)
                             if self._cfg.enable_send_message:
@@ -2494,8 +2494,10 @@ class OrderPage:
                     try:
                         self.apply_campaign_filter(campaign_label)
                     except Exception:
-                        if not self.is_logged_out():
-                            raise
+                        # Not only a visible login page: when other bots share the account the
+                        # kicked page may still be half-loaded (2026-12-10). recover_session
+                        # re-opens the order page and is capped by max_relogin_per_run.
+                        _log(f"  [RELOAD] Filter failed (logged_out={self.is_logged_out()}) -> recover")
                         if not self.recover_session(campaign_label):
                             stop_run = True
                             break
@@ -2613,9 +2615,9 @@ class OrderPage:
                     if not self._apply_processed_tag_to_order(order_code, TAG_0):
                         rd["Tag"] = ERR
                         error_count += 1
-                        _log(f"  [!] TAG 0 FAILED")
+                        _log("  [!] TAG 0 FAILED")
                     else:
-                        _log(f"  TAG -> 0")
+                        _log("  TAG -> 0")
                     tag_counts[TAG_0] = tag_counts.get(TAG_0, 0) + 1
                     continue
 
@@ -2651,9 +2653,9 @@ class OrderPage:
                             if not self._apply_processed_tag_to_order(order_code, TAG_0):
                                 row_data["Tag"] = ERR
                                 error_count += 1
-                                _log(f"  [!] TAG 0 FAILED")
+                                _log("  [!] TAG 0 FAILED")
                             else:
-                                _log(f"  TAG -> 0")
+                                _log("  TAG -> 0")
                         tag_counts[TAG_0] = tag_counts.get(TAG_0, 0) + 1
                         order_elapsed = time.time() - order_start
                         _log(f"  DONE ORDER = {order_code} | STT = {processed}/{total} | TAG = 0 | NAME = {customer_name} | TIME = {order_elapsed:.1f}s")
@@ -2674,9 +2676,9 @@ class OrderPage:
                             if not self._apply_processed_tag_to_order(order_code, TAG_0):
                                 row_data["Tag"] = ERR
                                 error_count += 1
-                                _log(f"  [!] TAG 0 FAILED")
+                                _log("  [!] TAG 0 FAILED")
                             else:
-                                _log(f"  TAG -> 0")
+                                _log("  TAG -> 0")
                         tag_counts[TAG_0] = tag_counts.get(TAG_0, 0) + 1
                         order_elapsed = time.time() - order_start
                         _log(f"  DONE ORDER = {order_code} | STT = {processed}/{total} | TAG = 0 | NAME = {customer_name} | TIME = {order_elapsed:.1f}s")
@@ -2730,7 +2732,7 @@ class OrderPage:
                         elif self._cfg.enable_send_bill_image:
                             # Skip create but allow send (test mode: assume bill already exists)
                             bill_created = True
-                            _log(f"  BILL: create skipped, send enabled — assuming bill exists")
+                            _log("  BILL: create skipped, send enabled — assuming bill exists")
 
                     self._close_edit_modal_safely()
                     self._dismiss_notifications()
@@ -2796,7 +2798,7 @@ class OrderPage:
                                     ask_msg = self._build_ask_address_message(partner_name)
                                     self._send_in_panel(ask_msg, None, order_code)
                                 elif resolved_tag in (TAG_2_2, TAG_2_4):
-                                    _log(f"  SKIP ask address: all products OOS, no point asking address")
+                                    _log("  SKIP ask address: all products OOS, no point asking address")
 
                             # ask deposit (TAG 1.1, 2.1, and 1.4/2.4 with 4+ in-stock)
                             if self._cfg.enable_send_message:
