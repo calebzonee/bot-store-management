@@ -154,6 +154,8 @@ class OrderPage:
         self._relogin_count += 1
         _log(f"[SESSION] Kicked to login page -> relogin {self._relogin_count}/{limit}")
         try:
+            # Random pause so bots sharing the account do not all log in at once and kick each other again.
+            self.page.wait_for_timeout(random.uniform(2000, 15000))
             if not self.relogin_handler():
                 _log("[SESSION] Relogin failed")
                 return False

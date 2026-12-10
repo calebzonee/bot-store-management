@@ -10,6 +10,7 @@ def _make_page(max_relogin: int, handler_result: bool = True):
     order_page = OrderPage.__new__(OrderPage)
     order_page._cfg = SimpleNamespace(max_relogin_per_run=max_relogin)
     order_page._relogin_count = 0
+    order_page.page = SimpleNamespace(wait_for_timeout=lambda ms: None)
     order_page.filters_applied = []
     order_page.apply_campaign_filter = lambda label: order_page.filters_applied.append(label)
     calls = []
