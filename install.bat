@@ -2,11 +2,12 @@
 chcp 65001 >nul
 title Bot Store Management - Setup
 
-REM Python installed when the machine has none. 3.12.10 is the last 3.12 release with a Windows installer.
-REM Per-user install: no admin needed. PY_HOME is where that installer puts it.
-set "PY_VER=3.12.10"
+REM Python installed when the machine has none. Keep it on a line that still gets Windows installers:
+REM security-only lines (3.12, 3.13 since 2026) ship patches as source only, so their last installer stays unpatched.
+REM Per-user install: no admin needed. PY_HOME is where that installer puts it (PythonXYY must match PY_VER).
+set "PY_VER=3.14.11"
 set "PY_URL=https://www.python.org/ftp/python/%PY_VER%/python-%PY_VER%-amd64.exe"
-set "PY_HOME=%LOCALAPPDATA%\Programs\Python\Python312"
+set "PY_HOME=%LOCALAPPDATA%\Programs\Python\Python314"
 set "PY_SETUP=%TEMP%\python-%PY_VER%-amd64.exe"
 
 echo ============================================
