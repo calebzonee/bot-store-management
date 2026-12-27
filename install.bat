@@ -33,9 +33,10 @@ if errorlevel 1 (
             pause
             exit /b 1
         )
-        echo     Installing Python %PY_VER%, please wait 1-2 minutes...
+        echo     Installing Python %PY_VER%, a progress window opens: wait 1-2 minutes...
         REM InstallLauncherAllUsers defaults to 1, which needs admin: keep the whole install per-user.
-        "%PY_SETUP%" /quiet InstallAllUsers=0 InstallLauncherAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0
+        REM /passive shows the installer's progress bar but asks nothing.
+        "%PY_SETUP%" /passive InstallAllUsers=0 InstallLauncherAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0
     )
     REM Put Python on the user PATH for later windows, in case the installer did not.
     powershell -NoProfile -Command "$p=[Environment]::GetEnvironmentVariable('Path','User'); if (($p -split ';') -notcontains '%PY_HOME%') { [Environment]::SetEnvironmentVariable('Path', '%PY_HOME%;%PY_HOME%\Scripts;' + $p, 'User') }"
@@ -79,7 +80,8 @@ if not errorlevel 1 (
 
 echo.
 echo [3/4] Installing Python dependencies...
-python -m pip install -r requirements.txt --quiet
+REM Not --quiet: pip shows each package and a download bar (percent, speed), so the user sees it is still working.
+python -m pip install -r requirements.txt --disable-pip-version-check
 if errorlevel 1 (
     echo [ERROR] Dependency installation failed!
     pause
