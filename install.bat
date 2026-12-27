@@ -39,7 +39,7 @@ if errorlevel 1 (
         "%PY_SETUP%" /passive InstallAllUsers=0 InstallLauncherAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0
     )
     REM Put Python on the user PATH for later windows, in case the installer did not.
-    powershell -NoProfile -Command "$p=[Environment]::GetEnvironmentVariable('Path','User'); if (($p -split ';') -notcontains '%PY_HOME%') { [Environment]::SetEnvironmentVariable('Path', '%PY_HOME%;%PY_HOME%\Scripts;' + $p, 'User') }"
+    powershell -NoProfile -Command "$p=[Environment]::GetEnvironmentVariable('Path','User'); if (($p -split ';' | ForEach-Object { $_.TrimEnd('\') }) -notcontains '%PY_HOME%') { [Environment]::SetEnvironmentVariable('Path', '%PY_HOME%;%PY_HOME%\Scripts;' + $p, 'User') }"
     REM And on this window's PATH, which does not see the change above.
     set "PATH=%PY_HOME%;%PY_HOME%\Scripts;%PATH%"
 )
