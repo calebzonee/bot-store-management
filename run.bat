@@ -5,13 +5,13 @@ REM Work from the bot folder: "Run as administrator" starts in System32, and a \
 REM starts in C:\Windows (cmd cannot sit in a UNC path; pushd maps a drive letter for it).
 pushd "%~dp0"
 
-REM Python or Playwright missing: run the setup here instead of sending the user to it.
-REM "call" keeps this window, so the PATH install.bat sets is seen below.
+REM The bot runs on its own .venv Python (made by install.bat), so the machine's PATH does not matter here.
+set "PY=.venv\Scripts\python.exe"
+REM .venv missing or without Playwright: run the setup here instead of sending the user to it.
 set "NEED_SETUP="
-python --version >nul 2>&1 || set "NEED_SETUP=1"
-if not defined NEED_SETUP python -c "import playwright" >nul 2>&1 || set "NEED_SETUP=1"
+"%PY%" -c "import playwright" >nul 2>&1 || set "NEED_SETUP=1"
 if defined NEED_SETUP (
-    echo Python or Playwright not found in this window, running install.bat...
+    echo The bot's environment .venv is missing or incomplete, running install.bat...
     call "%~dp0install.bat" auto
     if errorlevel 1 exit /b 1
 )
@@ -30,7 +30,7 @@ if %errorlevel% neq 0 (
 
 REM Install/update dependencies after pull
 echo Installing dependencies...
-python -m pip install -r requirements.txt --quiet
+"%PY%" -m pip install -r requirements.txt --quiet --disable-pip-version-check
 if %errorlevel% neq 0 (
     echo [WARN] pip install failed, continuing with existing packages.
 )
@@ -43,6 +43,6 @@ REM Create data directories if they do not exist
 if not exist "data" mkdir data
 if not exist "data\error" mkdir data\error
 
-python main.py
+"%PY%" main.py
 echo.
 pause

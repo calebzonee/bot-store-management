@@ -52,8 +52,21 @@ if errorlevel 1 (
     exit /b 1
 )
 for /f "tokens=*" %%v in ('python --version') do echo     [OK] Found %%v
-REM A Python without pip cannot install anything: bring pip back.
-python -m pip --version >nul 2>&1 || python -m ensurepip --upgrade
+REM The bot keeps its own libraries in .venv: other Python apps, or the other bot, cannot break or change them.
+REM The machine's Python is only used to create it; every step below runs the .venv one.
+set "PY=.venv\Scripts\python.exe"
+"%PY%" --version >nul 2>&1
+if errorlevel 1 (
+    echo     Creating the bot's own environment in .venv...
+    REM --clear: a .venv whose base Python was removed or upgraded is rebuilt from scratch.
+    python -m venv --clear .venv
+    if errorlevel 1 (
+        echo [ERROR] Could not create .venv.
+        pause
+        exit /b 1
+    )
+)
+echo     [OK] Using .venv
 
 REM [2/4] Git, then pull the latest code. Optional: the bot runs without it, only without updates.
 echo.
@@ -82,12 +95,12 @@ echo.
 echo [3/4] Installing Python dependencies...
 REM Ask pip first: when all is there, a real install only prints a wall of "Requirement already satisfied".
 set "NEED_PIP="
-python -m pip install -r requirements.txt --dry-run --disable-pip-version-check > "%TEMP%\bot-pip-check.txt" 2>&1
+"%PY%" -m pip install -r requirements.txt --dry-run --disable-pip-version-check > "%TEMP%\bot-pip-check.txt" 2>&1
 if errorlevel 1 set "NEED_PIP=1"
 findstr /b /c:"Would install" "%TEMP%\bot-pip-check.txt" >nul && set "NEED_PIP=1"
 if defined NEED_PIP (
     REM Not --quiet: pip shows each package and a download bar (percent, speed), so the user sees it is still working.
-    python -m pip install -r requirements.txt --disable-pip-version-check
+    "%PY%" -m pip install -r requirements.txt --disable-pip-version-check
     if errorlevel 1 (
         echo [ERROR] Dependency installation failed!
         pause
@@ -97,7 +110,7 @@ if defined NEED_PIP (
     echo     All packages already installed
 )
 REM The same check run.bat makes: setup must leave it passing.
-python -c "import playwright" >nul 2>&1
+"%PY%" -c "import playwright" >nul 2>&1
 if errorlevel 1 (
     echo [ERROR] Playwright still missing after install!
     pause
@@ -107,7 +120,7 @@ echo     Dependencies OK
 
 echo.
 echo [4/4] Installing Chromium browser for Playwright...
-python -m playwright install chromium
+"%PY%" -m playwright install chromium
 if errorlevel 1 (
     echo [ERROR] Chromium installation failed!
     pause

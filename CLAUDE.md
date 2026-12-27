@@ -11,14 +11,15 @@ Playwright-based automation bot for managing ecommerce orders on `linhdanshopld.
 ## Setup
 
 ```bash
-pip install -r requirements.txt
-python -m playwright install chromium
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m playwright install chromium
 ```
 
 ## Running
 
 ```bash
-python main.py
+.venv\Scripts\python main.py
 ```
 
 Interactive CLI prompts for feature selection, campaign date, and CSV file path.
@@ -26,9 +27,9 @@ Interactive CLI prompts for feature selection, campaign date, and CSV file path.
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v
+.venv\Scripts\python -m unittest discover -s tests -v
 # Single test file:
-python -m unittest tests.test_rules -v
+.venv\Scripts\python -m unittest tests.test_rules -v
 ```
 
 ## Architecture

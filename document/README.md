@@ -19,16 +19,17 @@ When you see **"Setup complete!"** it starts the bot by itself (same as `run.bat
 
 1. **Python**: none on the machine → downloads Python 3.14 from python.org and installs it for this user (no admin)
 2. **Git**: missing → installs it with winget (Windows asks for admin permission: click **Yes**), then pulls the latest code
-3. **Libraries** from `requirements.txt`
+3. **Libraries** from `requirements.txt`, into the bot's own `.venv` folder (the machine's Python only creates it, so other Python apps cannot break the bot)
 4. **Chromium** for Playwright
 
-`run.bat` runs `install.bat` by itself when Python or Playwright is missing.
+`run.bat` runs the bot with `.venv\Scripts\python.exe`, and runs `install.bat` by itself when `.venv` is missing or incomplete.
 
 Or manually:
 
 ```powershell
-python -m pip install -r requirements.txt
-python -m playwright install chromium
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m playwright install chromium
 ```
 
 ## Step 2 — Run the Bot
@@ -41,7 +42,7 @@ Each time you want to use the bot:
 Or manually:
 
 ```powershell
-python main.py
+.venv\Scripts\python main.py
 ```
 
 Campaign filter selection is interactive when starting `main.py`:
@@ -128,7 +129,7 @@ All output files are saved in the `data\` folder:
 ## Test
 
 ```powershell
-python -m unittest discover -s tests -v
+.venv\Scripts\python -m unittest discover -s tests -v
 ```
 
 ## Troubleshooting
