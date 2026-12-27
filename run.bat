@@ -11,7 +11,7 @@ set "NEED_SETUP="
 python --version >nul 2>&1 || set "NEED_SETUP=1"
 if not defined NEED_SETUP python -c "import playwright" >nul 2>&1 || set "NEED_SETUP=1"
 if defined NEED_SETUP (
-    echo Setup missing or broken, running install.bat...
+    echo Python or Playwright not found in this window, running install.bat...
     call "%~dp0install.bat" auto
     if errorlevel 1 exit /b 1
 )

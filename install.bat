@@ -80,12 +80,21 @@ if not errorlevel 1 (
 
 echo.
 echo [3/4] Installing Python dependencies...
-REM Not --quiet: pip shows each package and a download bar (percent, speed), so the user sees it is still working.
-python -m pip install -r requirements.txt --disable-pip-version-check
-if errorlevel 1 (
-    echo [ERROR] Dependency installation failed!
-    pause
-    exit /b 1
+REM Ask pip first: when all is there, a real install only prints a wall of "Requirement already satisfied".
+set "NEED_PIP="
+python -m pip install -r requirements.txt --dry-run --disable-pip-version-check > "%TEMP%\bot-pip-check.txt" 2>&1
+if errorlevel 1 set "NEED_PIP=1"
+findstr /b /c:"Would install" "%TEMP%\bot-pip-check.txt" >nul && set "NEED_PIP=1"
+if defined NEED_PIP (
+    REM Not --quiet: pip shows each package and a download bar (percent, speed), so the user sees it is still working.
+    python -m pip install -r requirements.txt --disable-pip-version-check
+    if errorlevel 1 (
+        echo [ERROR] Dependency installation failed!
+        pause
+        exit /b 1
+    )
+) else (
+    echo     All packages already installed
 )
 REM The same check run.bat makes: setup must leave it passing.
 python -c "import playwright" >nul 2>&1
@@ -111,7 +120,9 @@ echo ============================================
 echo   Setup complete!
 echo ============================================
 echo.
+REM Run on its own: start the bot straight away. From run.bat ("auto"): return, run.bat goes on to the bot.
 if /i not "%~1"=="auto" (
-    echo You can now run the bot using: run.bat
-    pause
+    echo Starting the bot...
+    echo.
+    call "%~dp0run.bat"
 )

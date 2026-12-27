@@ -13,7 +13,7 @@ Simple Playwright automation for order handling with conditional actions.
 2. **Double-click `install.bat`**
 3. Wait for the installation to finish (requires internet, takes about 2–5 minutes)
 
-When you see **"Setup complete!"** you are ready to go.
+When you see **"Setup complete!"** it starts the bot by itself (same as `run.bat`).
 
 `install.bat` is safe to run any time; each step checks first and installs only what is missing:
 
