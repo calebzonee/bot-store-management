@@ -1,21 +1,19 @@
 @echo off
 chcp 65001 >nul
 title Bot Store Management
+REM Work from the bot folder: "Run as administrator" starts in System32, and a \\server\share folder
+REM starts in C:\Windows (cmd cannot sit in a UNC path; pushd maps a drive letter for it).
+pushd "%~dp0"
 
-REM Check Python is available
-python --version >nul 2>&1
-if %errorlevel% neq 0 (
-    echo [ERROR] Python not found. Please run install.bat first!
-    pause
-    exit /b 1
-)
-
-REM Check that Playwright is installed
-python -c "import playwright" >nul 2>&1
-if %errorlevel% neq 0 (
-    echo [ERROR] Setup incomplete. Please run install.bat first!
-    pause
-    exit /b 1
+REM Python or Playwright missing: run the setup here instead of sending the user to it.
+REM "call" keeps this window, so the PATH install.bat sets is seen below.
+set "NEED_SETUP="
+python --version >nul 2>&1 || set "NEED_SETUP=1"
+if not defined NEED_SETUP python -c "import playwright" >nul 2>&1 || set "NEED_SETUP=1"
+if defined NEED_SETUP (
+    echo Setup missing or broken, running install.bat...
+    call "%~dp0install.bat" auto
+    if errorlevel 1 exit /b 1
 )
 
 REM Pull latest code

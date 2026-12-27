@@ -1,6 +1,12 @@
 @echo off
 chcp 65001 >nul
 title Bot Store Management - Setup
+REM Work from the bot folder: "Run as administrator" starts in System32, and a \\server\share folder
+REM starts in C:\Windows (cmd cannot sit in a UNC path; pushd maps a drive letter for it).
+pushd "%~dp0"
+
+REM Safe to run any time: each step checks first and only installs what is missing or outdated.
+REM run.bat calls it as "install.bat auto" when setup is missing: no pause at the end then.
 
 REM Python installed when the machine has none. Keep it on a line that still gets Windows installers:
 REM security-only lines (3.12, 3.13 since 2026) ship patches as source only, so their last installer stays unpatched.
@@ -11,7 +17,7 @@ set "PY_HOME=%LOCALAPPDATA%\Programs\Python\Python314"
 set "PY_SETUP=%TEMP%\python-%PY_VER%-amd64.exe"
 
 echo ============================================
-echo   Bot Store Management - First-time Setup
+echo   Bot Store Management - Setup
 echo ============================================
 echo.
 
@@ -28,7 +34,8 @@ if errorlevel 1 (
             exit /b 1
         )
         echo     Installing Python %PY_VER%, please wait 1-2 minutes...
-        "%PY_SETUP%" /quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0
+        REM InstallLauncherAllUsers defaults to 1, which needs admin: keep the whole install per-user.
+        "%PY_SETUP%" /quiet InstallAllUsers=0 InstallLauncherAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0
     )
     REM Put Python on the user PATH for later windows, in case the installer did not.
     powershell -NoProfile -Command "$p=[Environment]::GetEnvironmentVariable('Path','User'); if (($p -split ';') -notcontains '%PY_HOME%') { [Environment]::SetEnvironmentVariable('Path', '%PY_HOME%;%PY_HOME%\Scripts;' + $p, 'User') }"
@@ -44,22 +51,30 @@ if errorlevel 1 (
     exit /b 1
 )
 for /f "tokens=*" %%v in ('python --version') do echo     [OK] Found %%v
+REM A Python without pip cannot install anything: bring pip back.
+python -m pip --version >nul 2>&1 || python -m ensurepip --upgrade
 
-REM [2/4] Git, used by run.bat to update the code. Optional: the bot runs without it.
+REM [2/4] Git, then pull the latest code. Optional: the bot runs without it, only without updates.
 echo.
-echo [2/4] Checking Git...
+echo [2/4] Checking Git and updating code...
 git --version >nul 2>&1
 if errorlevel 1 (
     winget --version >nul 2>&1
     if errorlevel 1 (
         echo     [WARN] Git not found and winget missing: the bot runs, but will not auto-update.
     ) else (
-        echo     Git not found, installing it. Click Yes if Windows asks for permission...
+        REM Git installs for all users: winget raises the Windows admin prompt itself.
+        echo     Git not found, installing it. Windows will ask for admin permission: click Yes...
         winget install --id Git.Git -e --silent --accept-package-agreements --accept-source-agreements
         if errorlevel 1 echo     [WARN] Git install failed: the bot runs, but will not auto-update.
+        REM This window's PATH predates the install.
+        set "PATH=%ProgramFiles%\Git\cmd;%PATH%"
     )
-) else (
-    echo     [OK] Git found
+)
+git --version >nul 2>&1
+if not errorlevel 1 (
+    git pull
+    if errorlevel 1 echo     [WARN] Git pull failed, continuing with current code.
 )
 
 echo.
@@ -67,6 +82,13 @@ echo [3/4] Installing Python dependencies...
 python -m pip install -r requirements.txt --quiet
 if errorlevel 1 (
     echo [ERROR] Dependency installation failed!
+    pause
+    exit /b 1
+)
+REM The same check run.bat makes: setup must leave it passing.
+python -c "import playwright" >nul 2>&1
+if errorlevel 1 (
+    echo [ERROR] Playwright still missing after install!
     pause
     exit /b 1
 )
@@ -85,8 +107,9 @@ echo     Chromium OK
 echo.
 echo ============================================
 echo   Setup complete!
-echo   You can now run the bot using: run.bat
-echo   (open run.bat from Explorer or a NEW cmd window)
 echo ============================================
 echo.
-pause
+if /i not "%~1"=="auto" (
+    echo You can now run the bot using: run.bat
+    pause
+)
