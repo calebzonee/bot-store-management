@@ -7,30 +7,22 @@ Simple Playwright automation for order handling with conditional actions.
 - Windows 10 or later
 - Internet connection during first-time setup
 
-## Step 1 — Install Git
-
-1. Go to: **<https://git-scm.com/downloads/win>**
-2. Download and run the installer
-3. Use default options — click **Next** until installation finishes
-
-> Git is needed so the bot can auto-update code when you run it.
-
-## Step 2 — Install Python
-
-1. Go to: **<https://www.python.org/downloads/windows/>**
-2. Click the yellow **"Download Python 3.x.x"** button at the top
-3. Run the downloaded installer
-4. **Important:** Check the box **"Add python.exe to PATH"** before clicking Install
-
-> pip is included automatically with the standard Python installer — no extra steps needed.
-
-## Step 3 — First-time Setup
+## Step 1 — Setup
 
 1. Open the `bot-store-management\` folder
 2. **Double-click `install.bat`**
 3. Wait for the installation to finish (requires internet, takes about 2–5 minutes)
 
 When you see **"Setup complete!"** you are ready to go.
+
+`install.bat` is safe to run any time; each step checks first and installs only what is missing:
+
+1. **Python**: none on the machine → downloads Python 3.14 from python.org and installs it for this user (no admin)
+2. **Git**: missing → installs it with winget (Windows asks for admin permission: click **Yes**), then pulls the latest code
+3. **Libraries** from `requirements.txt`
+4. **Chromium** for Playwright
+
+`run.bat` runs `install.bat` by itself when Python or Playwright is missing.
 
 Or manually:
 
@@ -39,7 +31,7 @@ python -m pip install -r requirements.txt
 python -m playwright install chromium
 ```
 
-## Step 4 — Run the Bot
+## Step 2 — Run the Bot
 
 Each time you want to use the bot:
 
@@ -141,8 +133,8 @@ python -m unittest discover -s tests -v
 
 ## Troubleshooting
 
-**"Python not found"**
-→ Make sure you checked **"Add python.exe to PATH"** during installation. If not, uninstall Python and reinstall with that option enabled.
+**"Python setup failed"**
+→ Run `install.bat` again. If it fails again, install Python by hand from <https://www.python.org/downloads/windows/> with **"Add python.exe to PATH"** checked.
 
 **"Dependency installation failed"**
 → Check your internet connection and run `install.bat` again.
